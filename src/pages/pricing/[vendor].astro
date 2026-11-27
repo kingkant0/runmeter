@@ -1,0 +1,135 @@
+---
+import Base from '../../layouts/Base.astro';
+import Calculator from '../../components/Calculator.astro';
+import AgentEstimator from '../../components/AgentEstimator.astro';
+import { zapier, make, n8n, botpress, EUR_TO_USD, EUR_TO_USD_SOURCE, VERIFIED_DATE, type VendorId } from '../../data/pricing';
+import { affiliates, outboundUrl, outboundRel } from '../../data/affiliates';
+
+export function getStaticPaths() {
+  return (['zapier', 'make', 'n8n', 'botpress'] as const).map((v) => ({ params: { vendor: v } }));
+}
+const vendor = Astro.params.vendor as VendorId;
+const meta = {
+  zapier: { name: 'Zapier', title: 'Zapier pricing calculator (Nov 2026): every task tier, overage & polling rule', desc: 'All 19 Zapier task tiers for Professional and Team, monthly vs annual, pay-per-task overage rates and polling limits — verified 27 Nov 2026, with a task calculator.' },
+  make: { name: 'Make', title: 'Make pricing calculator (Nov 2026): credits, every tier, Core vs Pro vs Teams', desc: 'Every Make credit tier for Core, Pro and Teams, monthly and annual, from Make\'s own pricing API (27 Nov 2026) — plus a credit calculator that counts empty polls.' },
+  n8n: { name: 'n8n', title: 'n8n Cloud pricing calculator (Nov 2026): executions, Starter vs Pro vs Business', desc: 'n8n Starter, Pro and Business execution tiers in EUR and USD, overage and concurrency rules, verified 27 Nov 2026, with an execution calculator.' },
+  botpress: { name: 'Botpress', title: 'Botpress pricing calculator (Nov 2026): conversations, packs & AI spend', desc: 'Botpress Free, Plus, Team and Enterprise pricing, conversation packs, the $0.10 AI allowance and at-cost AI grants — verified 27 Nov 2026, with an estimator.' },
+}[vendor];
+const src = { zapier: zapier.sourceUrl, make: make.sourceUrl, n8n: n8n.sourceUrl, botpress: botpress.sourceUrl }[vendor];
+const fmt = (x: number) => x.toLocaleString('en-US');
+const usd = (x: number | null) => (x == null ? '—' : '$' + x.toLocaleString('en-US', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }));
+const ld = [{ '@context': 'https://schema.org', '@type': 'Product', name: `${meta.name} (pricing as verified by Runmeter)`, brand: { '@type': 'Brand', name: meta.name }, url: src,
+  offers: vendor === 'zapier' ? { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '0', highPrice: String(zapier.tiers.at(-1)!.teamMonthly), offerCount: zapier.tiers.length * 4 + 1 }
+    : vendor === 'make' ? { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '0', highPrice: String(make.teams.monthly.at(-1)!.price), offerCount: 1 + make.core.monthly.length * 2 + make.pro.monthly.length * 2 + make.teams.monthly.length * 2 }
+    : vendor === 'n8n' ? { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: '20', highPrice: String(n8n.tiers.at(-1)!.monthlyEUR), offerCount: n8n.tiers.length * 2 }
+    : { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '0', highPrice: '939', offerCount: 5 } }];
+const gotchas: Record<VendorId, string[]> = {
+  zapier: [
+    'Triggers, polling and built-in tools (Formatter, Filter, Paths, Delay, Looping, Storage, Tables…) cost 0 tasks — every successful action step costs 1.',
+    'AI by Zapier: Standard models 1 task per step; Advanced 3; Premium 5 — and the same again per tool call.',
+    `Pay-per-task overage: ${zapier.overage.multiplierAnnual}× your base per-task rate on annual, ${zapier.overage.multiplierMonthly}× on monthly. With it off, Zaps pause at the limit. Even with it on, usage stops at 3× your subscription.`,
+    'Task allowances reset monthly even on annual plans (Enterprise gets annual task limits).',
+    'Free: 100 tasks, two-step Zaps only, 15-minute polling. Professional: 1 seat, 2-minute polling. Team: 25 seats, 1-minute polling, starts at 2,000 tasks.',
+    zapier.mcpNote,
+  ],
+  make: [
+    'Trigger modules cost 1 credit per check even when nothing is new — a 5-minute poll is ~8,640 credits/month before any work happens.',
+    'Search modules cost 1 credit per run regardless of rows returned; action modules cost 1 credit per bundle processed.',
+    'Routers and error handlers (Rollback, Break, Resume, Commit, Ignore) are free.',
+    make.outOfCredits,
+    make.creditExpiry,
+    'Free: 1,000 credits, 2 active scenarios, 15-minute minimum interval. Core: up to 300k credits/mo. Pro & Teams: up to 8M credits/mo self-serve.',
+  ],
+  n8n: [
+    'One execution per full workflow run — 3 steps or 300 steps cost the same.',
+    'Empty polls, manual runs, sub-workflows and error workflows don\'t count. Schedule triggers count every fire.',
+    n8n.overage.starterPro,
+    `Business: ${n8n.overage.business} Business is self-hosted only on the current pricing page.`,
+    'Concurrency limits: Starter 5, Pro 20 (10k) or 50 (50k). Extra runs queue rather than fail.',
+    `Prices are listed in EUR. Runmeter converts at ${EUR_TO_USD} (${EUR_TO_USD_SOURCE}).`,
+  ],
+  botpress: [
+    botpress.unitRule,
+    botpress.packRule,
+    botpress.aiRule,
+    botpress.storageAddon.note,
+    botpress.freeCaveat,
+  ],
+};
+---
+<Base title={meta.title} description={meta.desc} path={`/pricing/${vendor}/`} jsonLd={ld} crumbs={[{ name: 'Pricing', path: `/pricing/${vendor}/` }, { name: meta.name, path: `/pricing/${vendor}/` }]}>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / Pricing / {vendor}</div>
+      <h1>{meta.name} pricing, decoded</h1>
+      <p class="lede">Every self-serve tier as published on <a href={src} target="_blank" rel="noopener">{src.replace('https://', '')}</a>, verified <time datetime={VERIFIED_DATE}>27 Nov 2026</time>. Use the calculator to find the tier your workload actually needs.</p>
+      <ul class="links-row">
+        {(['zapier', 'make', 'n8n', 'botpress'] as const).filter((v) => v !== vendor).map((v) => <li><a href={`/pricing/${v}/`}>{v === 'n8n' ? 'n8n' : v[0].toUpperCase() + v.slice(1)} pricing</a></li>)}
+        <li><a href={outboundUrl(vendor, 'pricing-page')} rel={outboundRel(vendor)} target="_blank">Official {meta.name} pricing ↗</a></li>
+      </ul>
+    </header>
+
+    {vendor === 'botpress'
+      ? <AgentEstimator only={['botpress']} />
+      : <Calculator id={`${vendor}-calc`} vendors={[vendor]} showPresets={true} campaign={`pricing-${vendor}`} input={{ runs: 2000, steps: 4, trigger: 'instant', seats: 1 }} />}
+
+    <section class="block">
+      <h2>Verified tier table</h2>
+      {vendor === 'zapier' && (
+        <div class="table-wrap"><table>
+          <thead><tr><th class="num">Tasks / mo</th><th class="num">Pro · annual</th><th class="num">Pro · monthly</th><th class="num">Team · annual</th><th class="num">Team · monthly</th><th class="num">Pro $/1k tasks (annual)</th></tr></thead>
+          <tbody>
+            <tr><td class="num">100</td><td class="span" colspan="4">Free</td><td class="num">—</td></tr>
+            {zapier.tiers.map((t) => <tr><td class="num">{fmt(t.tasks)}</td><td class="num">{usd(t.proAnnual)}</td><td class="num">{usd(t.proMonthly)}</td><td class="num">{usd(t.teamAnnual)}</td><td class="num">{usd(t.teamMonthly)}</td><td class="num">{usd(Math.round((t.proAnnual! / t.tasks) * 100000) / 100)}</td></tr>)}
+            <tr><td class="num">&gt; 2,000,000</td><td class="span" colspan="5">Enterprise — custom (Contact Sales)</td></tr>
+          </tbody>
+        </table></div>
+      )}
+      {vendor === 'make' && (
+        <div class="table-wrap"><table>
+          <thead><tr><th class="num">Credits / mo</th><th class="num">Core · monthly</th><th class="num">Core · annual /mo</th><th class="num">Pro · monthly</th><th class="num">Pro · annual /mo</th><th class="num">Teams · monthly</th><th class="num">Teams · annual /mo</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1,000</td><td class="span" colspan="6">Free</td></tr>
+            {make.pro.monthly.map((t) => {
+              const core = make.core.monthly.find((x) => x.credits === t.credits);
+              const coreA = make.core.annual.find((x) => x.creditsPerMonth === t.credits);
+              const proA = make.pro.annual.find((x) => x.creditsPerMonth === t.credits);
+              const tm = make.teams.monthly.find((x) => x.credits === t.credits);
+              const ta = make.teams.annual.find((x) => x.creditsPerMonth === t.credits);
+              return <tr><td class="num">{fmt(t.credits)}</td><td class="num">{core ? usd(core.price) : '—'}</td><td class="num">{coreA ? usd(coreA.annualPrice / 12) : '—'}</td><td class="num">{usd(t.price)}</td><td class="num">{proA ? usd(Math.round(proA.annualPrice / 12 * 100) / 100) : '—'}</td><td class="num">{tm ? usd(tm.price) : '—'}</td><td class="num">{ta ? usd(Math.round(ta.annualPrice / 12 * 100) / 100) : '—'}</td></tr>;
+            })}
+            <tr><td class="num">&gt; 8,000,000</td><td class="span" colspan="6">Enterprise — custom (Talk to sales)</td></tr>
+          </tbody>
+        </table></div>
+        <p class="sub">Source: Make's public pricing endpoint used by make.com/en/pricing (US). Annual Pro/Teams are sold as a yearly credit pool (e.g. 120,000 credits/yr = 10,000/mo).</p>
+      )}
+      {vendor === 'n8n' && (
+        <div class="table-wrap"><table>
+          <thead><tr><th>Plan</th><th class="num">Executions / mo</th><th class="num">Monthly (EUR)</th><th class="num">Annual (EUR / yr)</th><th class="num">Annual ≈ USD / mo</th><th>Hosting · concurrency</th></tr></thead>
+          <tbody>
+            {n8n.tiers.map((t) => <tr><td>{t.plan}</td><td class="num">{fmt(t.executions)}</td><td class="num">€{fmt(t.monthlyEUR)}</td><td class="num">€{fmt(t.annualEUR)}</td><td class="num">{usd(Math.round(t.annualEUR / 12 * EUR_TO_USD * 100) / 100)}</td><td>{t.hosting === 'cloud' ? `n8n Cloud · ${t.concurrency} concurrent` : 'Self-hosted only'}</td></tr>)}
+            <tr><td>Enterprise</td><td class="span" colspan="5">Custom executions — Contact Sales (hosted or self-hosted)</td></tr>
+            <tr><td>Community Edition</td><td class="span" colspan="5">Free, self-hosted (your infrastructure)</td></tr>
+          </tbody>
+        </table></div>
+      )}
+      {vendor === 'botpress' && (
+        <div class="table-wrap"><table>
+          <thead><tr><th>Plan</th><th class="num">Annual /mo</th><th class="num">Monthly</th><th class="num">Conversations incl.</th><th class="num">Extra / 100</th><th class="num">AI usage incl.</th><th class="num">Seats</th><th class="num">Table rows</th></tr></thead>
+          <tbody>
+            {Object.values(botpress.plans).map((p) => <tr><td>{p.name}</td><td class="num">{usd(p.annual)}</td><td class="num">{usd(p.monthly)}</td><td class="num">{fmt(p.included)}</td><td class="num">{p.packPrice ? usd(p.packPrice) : 'No top-ups'}</td><td class="num">{p.aiIncluded ? usd(p.aiIncluded) : '—'}</td><td class="num">{Number.isFinite(p.seats) ? p.seats : 'Unlimited'}</td><td class="num">{fmt(p.tableRows)}</td></tr>)}
+            <tr><td>Enterprise</td><td class="span" colspan="7">Custom (Talk to sales)</td></tr>
+          </tbody>
+        </table></div>
+      )}
+    </section>
+
+    <section class="block prose">
+      <h2>Gotchas &amp; overage rules</h2>
+      <ul>{gotchas[vendor].map((g) => <li>{g}</li>)}</ul>
+      <p class="sub">Official source: <a href={src} target="_blank" rel="noopener">{src}</a> · verified {VERIFIED_DATE} · <a href="/changelog/">changelog</a></p>
+    </section>
+
+    <aside class="callout disclose"><strong>Affiliate status:</strong> {affiliates[vendor].status === 'non-affiliate' ? `${meta.name} has no percentage affiliate program — Runmeter earns nothing from ${meta.name} links.` : `${meta.name} runs an affiliate program; links may earn Runmeter a commission once approved. It never changes the numbers.`} <a href="/disclosure/">Disclosure</a></aside>
+  </div>
+</Base>

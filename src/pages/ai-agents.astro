@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import AgentEstimator from '../components/AgentEstimator.astro';
+import { botpress, zapier, n8n } from '../data/pricing';
+const title = 'AI agent cost estimator: Botpress vs Zapier Agents vs n8n (Nov 2026)';
+const description = 'Separate fixed platform fees from metered LLM spend. Estimate monthly AI-agent cost on Botpress, Zapier Agents and n8n with verified 27 Nov 2026 pricing and your own model rates.';
+const ld = [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Runmeter AI-Agent Cost Estimator', applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, description }];
+---
+<Base title={title} description={description} path="/ai-agents/" jsonLd={ld} crumbs={[{ name: 'AI agents', path: '/ai-agents/' }]}>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / AI agents</div>
+      <h1>AI-agent cost: fixed fee vs metered model spend</h1>
+      <p class="lede">Every agent platform charges twice: once for the platform, once for the model. Runmeter separates the two so you can see which part scales with traffic.</p>
+    </header>
+    <AgentEstimator />
+    <section class="block grid-3">
+      <div class="card"><h3>Botpress</h3><p>Billed per <strong>conversation</strong> (≥2 user messages). Plus ${botpress.plans.plus.annual}/mo annual for {botpress.plans.plus.included} conversations; Team ${botpress.plans.team.annual}/mo for {botpress.plans.team.included.toLocaleString()}. Each conversation includes <strong>$0.10 of AI usage</strong>; beyond that, AI is billed <strong>at cost</strong> in $10 grants.</p><p class="sub"><a href={botpress.sourceUrl}>botpress.com/pricing</a></p></div>
+      <div class="card"><h3>Zapier Agents</h3><p>Billed per <strong>activity</strong> (each action, knowledge lookup, search). Free: {zapier.agents.free.activities}/mo. Pro: {zapier.agents.pro.activities.toLocaleString()}/mo at ${zapier.agents.pro.annualTotal}/yr. Model usage is bundled — no separate token bill. Above 1,500 activities: Enterprise.</p><p class="sub"><a href={zapier.sourceUrl}>zapier.com/pricing</a> (Agents tab)</p></div>
+      <div class="card"><h3>n8n</h3><p>Each agent turn = <strong>one execution</strong>. The platform fee is the execution tier; model cost is <strong>pass-through</strong>: your own API key, or prepaid Gateway credits at provider rates (Starter/Pro).</p><p class="sub"><a href={n8n.gatewayDocUrl}>docs.n8n.io — Gateway credits</a></p></div>
+    </section>
+    <section class="block prose">
+      <h2>Reading the result</h2>
+      <ul>
+        <li><strong>Fixed</strong> = subscription + conversation packs / execution tier. It steps up in blocks.</li>
+        <li><strong>Metered</strong> = model spend you pay on top. Botpress covers the first $0.10 per conversation; n8n passes 100% through; Zapier Agents bundles it into activities.</li>
+        <li>Model rates default to an example ($0.40 / $1.60 per 1M tokens). <strong>Replace them with your model's published rate</strong> — Runmeter doesn't guess provider prices.</li>
+        <li>{zapier.agents.caveat}</li>
+      </ul>
+    </section>
+  </div>
+</Base>

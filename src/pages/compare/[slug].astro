@@ -1,0 +1,93 @@
+---
+import Base from '../../layouts/Base.astro';
+import Calculator from '../../components/Calculator.astro';
+import { comparePages, type ComparePage } from '../../data/compare';
+import { buildCompare } from '../../lib/compare-data';
+import { zapier, make, n8n } from '../../data/pricing';
+import { affiliates } from '../../data/affiliates';
+import { money2, num } from '../../lib/render';
+
+export function getStaticPaths() {
+  return comparePages.map((c) => ({ params: { slug: c.slug }, props: { page: c } }));
+}
+const { page } = Astro.props as { page: ComparePage };
+const { V, name, grid, pairsData, faq, ld, entryLine, mid } = buildCompare(page);
+const flipCell = (f: { start: string | null; flipAt: number | null; flipTo: string | null }, unit: string) => {
+  const nm = (v: string | null) => (v ? name(v as 'zapier') : 'Tie');
+  if (!f.start && !f.flipTo) return '<span class="sub">Both custom-priced</span>';
+  return `<strong>${nm(f.start)}</strong> cheaper` + (f.flipAt ? ` → <strong>${nm(f.flipTo)}</strong> from <span class="num">${num(f.flipAt)}${unit}</span>` : ' <span class="sub">throughout</span>');
+};
+const crumbs = [{ name: 'Compare', path: '/compare/zapier-vs-make-vs-n8n/' }, { name: page.h1.split(':')[0], path: '/compare/' + page.slug + '/' }];
+const path = '/compare/' + page.slug + '/';
+const campaign = 'compare-' + page.slug;
+const calcInput = { runs: mid, steps: 5, trigger: 'instant' as const, seats: 1, workflows: 5, billing: 'annual' as const };
+---
+<Base title={page.title} description={page.description} path={path} jsonLd={ld} crumbs={crumbs}>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / Compare / {page.slug}</div>
+      <h1>{page.h1}</h1>
+      <p class="lede">{page.intro}</p>
+      <p class="sub">Prices verified 27 Nov 2026 from official pricing pages · <a href="/methodology/">methodology</a></p>
+    </header>
+
+    <Calculator id="compare-calc" vendors={V} input={calcInput} campaign={campaign} />
+
+    <section class="block">
+      <h2>Unit economics</h2>
+      <div class={`grid-${Math.min(3, V.length)}`}>
+        {V.map((v) => (
+          <div class="card"><div class="pill">{name(v)}</div>
+            <p style="margin:.6em 0 .3em"><strong>Bills per {v === 'zapier' ? 'task' : v === 'make' ? 'credit' : 'execution'}</strong></p>
+            <p class="muted" style="font-size:.9rem">{v === 'zapier' ? zapier.unitRule : v === 'make' ? make.unitRule : n8n.unitRule}</p>
+            <p class="num" style="font-size:.85rem">{entryLine[v]}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Monthly cost grid</h2>
+      <p class="muted">Annual billing, instant webhook trigger, 1 editor, 5 active workflows. Cheapest per row highlighted.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th class="num">Runs / mo</th><th class="num">Steps / run</th>{V.map((v) => <th class="num">{name(v)}</th>)}</tr></thead>
+        <tbody>{grid.map((g) => (
+          <tr><td class="num">{num(g.runs)}</td><td class="num">{g.steps}</td>
+            {V.map((v) => <td class={`num ${g.cheapest === v ? 'cheap' : ''}`} title={g.by[v].plan}>{money2(g.by[v].monthlyUSD)}<div class="sub">{g.by[v].plan}</div></td>)}
+          </tr>))}
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="block">
+      <h2>Crossover thresholds</h2>
+      <p class="muted">Where the cheaper platform flips. Annual billing, 1 editor, 5 active workflows; steps searched 1–40, runs on a 100 → 500k ladder. Polling matters: Make pays a credit for every empty check.</p>
+      {pairsData.map((p) => (
+        <div style="margin-bottom:22px">
+          <h3>{name(p.a)} vs {name(p.b)}</h3>
+          <div class="grid-2">
+            <div class="table-wrap"><table>
+              <thead><tr><th class="num">Runs / mo</th><th>Instant webhook</th><th>Polling every 5 min</th></tr></thead>
+              <tbody>{p.byRuns.map((x) => <tr><td class="num">{num(x.runs)}</td><td set:html={flipCell(x.instant, ' steps')} /><td set:html={flipCell(x.polling, ' steps')} /></tr>)}</tbody>
+            </table></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th class="num">Steps / run</th><th>Instant webhook</th><th>Polling every 5 min</th></tr></thead>
+              <tbody>{p.bySteps.map((x) => <tr><td class="num">{x.steps}</td><td set:html={flipCell(x.instant, ' runs/mo')} /><td set:html={flipCell(x.polling, ' runs/mo')} /></tr>)}</tbody>
+            </table></div>
+          </div>
+        </div>
+      ))}
+      <p class="sub">Each cell: which platform is cheaper at the start of the range (1 step, or 100 runs/mo), and the first point where the other one becomes cheaper. Plan step-ups make costs non-linear, so a platform can win, lose, then win again — check your exact numbers in the calculator.</p>
+    </section>
+
+    <section class="block faq">
+      <h2>FAQ</h2>
+      {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    </section>
+
+    <aside class="callout disclose">
+      <strong>Disclosure.</strong> {V.map((v) => <span>{name(v)}: {affiliates[v].status === 'non-affiliate' ? 'not an affiliate — no commission. ' : 'participates in an affiliate program; links may earn Runmeter a commission at no cost to you. '}</span>)}
+      Rankings are computed from cost only. <a href="/disclosure/">Read the full disclosure</a>.
+    </aside>
+  </div>
+</Base>

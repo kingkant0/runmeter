@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import Calculator from '../components/Calculator.astro';
+import { zapier, make, n8n, botpress, EUR_TO_USD } from '../data/pricing';
+import { comparePages } from '../data/compare';
+import { useCases } from '../data/scenarios';
+import { SITE } from '../data/site';
+const title = 'Runmeter — Zapier vs Make vs n8n cost calculator (verified Nov 2026)';
+const description = 'Plug in your real workflow volume, steps, trigger type and seats. See the exact plan Zapier, Make and n8n force you onto, unit usage, overage risk and 12/36-month TCO — every price linked to its official source.';
+const ld = [{
+  '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Runmeter Workload TCO Calculator', url: SITE.url + '/',
+  applicationCategory: 'BusinessApplication', operatingSystem: 'Any', isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description,
+}];
+const entry = [
+  { name: 'Zapier', unit: 'task', rule: 'per successful action step', entry: `$${zapier.tiers[0].proAnnual}/mo`, detail: `${zapier.tiers[0].tasks.toLocaleString()} tasks · Professional, annual`, href: '/pricing/zapier/' },
+  { name: 'Make', unit: 'credit', rule: 'per module operation (incl. empty polls)', entry: `$${make.core.annual[0].annualPrice / 12}/mo`, detail: '10,000 credits · Core, annual', href: '/pricing/make/' },
+  { name: 'n8n Cloud', unit: 'execution', rule: 'per full workflow run', entry: `€${n8n.tiers[0].annualEUR / 12}/mo`, detail: `≈ $${(n8n.tiers[0].annualEUR / 12) * EUR_TO_USD} · 2,500 executions · Starter, annual`, href: '/pricing/n8n/' },
+];
+---
+<Base title={title} description={description} path="/" jsonLd={ld}>
+  <div class="wrap">
+    <section class="hero">
+      <div class="eyebrow"><span class="live"></span>Prices verified 27 Nov 2026 · 4 vendors · official sources</div>
+      <h1>What your automations <em style="font-style:normal;color:var(--accent)">actually</em> cost.</h1>
+      <p class="lede">Zapier bills tasks, Make bills credits, n8n bills executions. Enter one workload and Runmeter converts it into each platform's billing unit, picks the plan you'd be forced onto, and shows the 12- and 36-month bill — with the math open.</p>
+    </section>
+
+    <Calculator id="tco" />
+
+    <section class="block">
+      <h2>Three platforms, three billing units</h2>
+      <div class="grid-3">
+        {entry.map((e) => (
+          <a class="card unit-card" href={e.href} style="text-decoration:none;color:inherit">
+            <div class="pill">{e.name}</div>
+            <p class="big" style="margin:.4em 0 .1em">1 {e.unit}</p>
+            <p class="muted" style="margin:0 0 .8em">{e.rule}</p>
+            <div class="num">{e.entry}</div>
+            <div class="sub">{e.detail}</div>
+          </a>
+        ))}
+      </div>
+      <p class="muted" style="margin-top:12px;font-size:.9rem">Same workflow, different meters: one run of a webhook-triggered workflow with 6 action steps costs <span class="num">6</span> Zapier tasks, <span class="num">7</span> Make credits (the webhook trigger counts) and <span class="num">1</span> n8n execution. <a href="/methodology/">See every formula →</a></p>
+    </section>
+
+    <section class="block">
+      <h2>Head-to-head comparisons</h2>
+      <ul class="links-row">{comparePages.map((c) => <li><a href={`/compare/${c.slug}/`}>{c.h1.split(':')[0]}</a></li>)}</ul>
+      <h3>Cost by use case</h3>
+      <ul class="links-row">{useCases.map((u) => <li><a href={`/use-cases/${u.slug}/`}>{u.h1}</a></li>)}</ul>
+      <h3>Adding an AI agent?</h3>
+      <p>Agents split into a fixed platform fee and metered model spend. The <a href="/ai-agents/">AI-agent estimator</a> separates the two for Botpress (from ${botpress.plans.plus.annual}/mo annual, AI passed through at cost), Zapier Agents and n8n.</p>
+    </section>
+
+    <section class="block grid-2">
+      <div class="callout">
+        <strong>Why trust these numbers?</strong> Every price is read from the vendor's own pricing page or pricing API, timestamped, and logged in the <a href="/changelog/">public changelog</a>. Assumptions (30-day months, one item per run, n8n's € → $ ratio) are listed in the <a href="/methodology/">methodology</a>.
+      </div>
+      <div class="callout disclose">
+        <strong>How Runmeter makes money.</strong> Some outbound links may become affiliate links (Make, n8n, Botpress). Zapier has no percentage program, so we earn nothing when it wins — and it still wins plenty of scenarios. Rankings are sorted by cost only. <a href="/disclosure/">Full disclosure →</a>
+      </div>
+    </section>
+  </div>
+</Base>

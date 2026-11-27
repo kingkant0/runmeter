@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { affiliates } from '../data/affiliates';
+const title = 'Affiliate & editorial independence disclosure — Runmeter';
+const description = 'How Runmeter makes money, which vendors have affiliate programs, and why rankings are computed from cost only.';
+---
+<Base title={title} description={description} path="/disclosure/" crumbs={[{ name: 'Disclosure', path: '/disclosure/' }]}>
+  <div class="wrap narrow prose">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / Disclosure</div>
+      <h1>Disclosure</h1>
+      <p class="lede">Runmeter is independent. No vendor reviews, approves, or pays for placement in our numbers.</p>
+    </header>
+    <h2>How we make money</h2>
+    <p>Some links to vendor sites are, or may become, affiliate links. If you sign up through one, Runmeter may earn a commission at no extra cost to you. Affiliate links are marked with <code>rel="sponsored"</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Vendor</th><th>Status</th><th>Program terms (as researched)</th></tr></thead>
+      <tbody>{Object.values(affiliates).map((a) => <tr><td><strong>{a.name}</strong></td><td>{a.status === 'active-program' ? (a.affiliateUrl ? 'Affiliate link active' : 'Program exists — not yet active on Runmeter') : 'Not an affiliate'}</td><td>{a.programTerms}</td></tr>)}</tbody>
+    </table></div>
+    <h2>Editorial independence</h2>
+    <ul>
+      <li>Rankings are <strong>sorted by computed cost only</strong>. There is no "featured" slot and no manual override.</li>
+      <li>The calculator code is deterministic and every formula is published in the <a href="/methodology/">methodology</a>.</li>
+      <li>We show Zapier — which pays us nothing — as cheapest whenever the math says so.</li>
+      <li>Prices come from official vendor pages only, dated and logged in the <a href="/changelog/">changelog</a>.</li>
+    </ul>
+    <h2>Accuracy</h2>
+    <p>Pricing changes. We verify weekly, but always confirm on the vendor's page before you buy. Trademarks belong to their owners; Runmeter is not affiliated with or endorsed by Zapier, Make (Celonis), n8n or Botpress.</p>
+  </div>
+</Base>

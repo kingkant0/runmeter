@@ -1,0 +1,85 @@
+---
+import { SITE } from '../data/site';
+import '../styles/global.css';
+interface Crumb { name: string; path: string }
+interface Props { title: string; description: string; path: string; jsonLd?: object[]; crumbs?: Crumb[]; ogType?: string }
+const { title, description, path, jsonLd = [], crumbs = [], ogType = 'website' } = Astro.props;
+const canonical = new URL(path, SITE.url).toString();
+const og = new URL('/og.png', SITE.url).toString();
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.url, description: SITE.description },
+  ...(crumbs.length
+    ? [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', path: '/' }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.path, SITE.url).toString() })) }]
+    : []),
+  ...jsonLd,
+];
+const nav = [
+  { href: '/', label: 'Calculator' },
+  { href: '/ai-agents/', label: 'AI agents' },
+  { href: '/compare/zapier-vs-make-vs-n8n/', label: 'Compare' },
+  { href: '/pricing/zapier/', label: 'Pricing' },
+  { href: '/use-cases/lead-routing/', label: 'Use cases' },
+  { href: '/methodology/', label: 'Methodology' },
+  { href: '/changelog/', label: 'Changelog' },
+];
+const here = Astro.url.pathname;
+const active = (h: string) => (h === '/' ? here === '/' : here.startsWith(h.split('/').slice(0, 2).join('/')));
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:type" content={ogType} />
+  <meta property="og:site_name" content={SITE.name} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={og} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta name="twitter:image" content={og} />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap hdr">
+      <a href="/" class="brand" aria-label="Runmeter home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="currentColor"/><path d="M7 22a9 9 0 0 1 18 0" fill="none" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round"/><path d="M16 22l5.5-7" stroke="var(--accent-2)" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="22" r="2.2" fill="var(--paper)"/></svg>
+        <span>Runmeter</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-desktop">{nav.map((n) => <li><a href={n.href} aria-current={active(n.href) ? 'page' : undefined}>{n.label}</a></li>)}</ul>
+        <details class="menu">
+          <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+          <ul>{nav.map((n) => <li><a href={n.href} aria-current={active(n.href) ? 'page' : undefined}>{n.label}</a></li>)}</ul>
+        </details>
+      </nav>
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="site-footer">
+    <div class="wrap foot">
+      <div>
+        <p class="brand-sm">Runmeter</p>
+        <p class="muted">Independent, vendor-neutral cost math for automation and AI-agent platforms. Prices verified against official pages on <time datetime="2026-11-27">27 Nov 2026</time>. Not affiliated with Zapier, Make, n8n or Botpress.</p>
+      </div>
+      <div class="foot-cols">
+        <ul><li class="h">Compare</li><li><a href="/compare/zapier-vs-n8n/">Zapier vs n8n</a></li><li><a href="/compare/zapier-vs-make/">Zapier vs Make</a></li><li><a href="/compare/make-vs-n8n/">Make vs n8n</a></li><li><a href="/compare/zapier-vs-make-vs-n8n/">All three</a></li><li><a href="/compare/zapier-alternatives/">Zapier alternatives</a></li></ul>
+        <ul><li class="h">Pricing</li><li><a href="/pricing/zapier/">Zapier</a></li><li><a href="/pricing/make/">Make</a></li><li><a href="/pricing/n8n/">n8n</a></li><li><a href="/pricing/botpress/">Botpress</a></li></ul>
+        <ul><li class="h">Runmeter</li><li><a href="/methodology/">Methodology</a></li><li><a href="/changelog/">Pricing changelog</a></li><li><a href="/disclosure/">Disclosure</a></li><li><a href="/use-cases/support-triage/">Use cases</a></li></ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

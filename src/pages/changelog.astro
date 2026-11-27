@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { changelog } from '../data/changelog';
+import { vendorMeta } from '../data/pricing';
+const title = 'Automation pricing changelog — Zapier, Make, n8n, Botpress (verified log)';
+const description = 'Public, dated log of every pricing change Runmeter tracks for Zapier, Make, n8n and Botpress, with official source links. Baseline snapshot: 27 Nov 2026.';
+const ld = [{ '@context': 'https://schema.org', '@type': 'Dataset', name: 'Runmeter automation pricing snapshots', description, dateModified: '2026-11-27', creator: { '@type': 'Organization', name: 'Runmeter' }, isAccessibleForFree: true, keywords: ['Zapier pricing', 'Make pricing', 'n8n pricing', 'Botpress pricing'] }];
+const byDate = [...new Set(changelog.map((c) => c.date))];
+---
+<Base title={title} description={description} path="/changelog/" jsonLd={ld} crumbs={[{ name: 'Changelog', path: '/changelog/' }]}>
+  <div class="wrap narrow">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / Changelog</div>
+      <h1>Pricing changelog</h1>
+      <p class="lede">Every price on Runmeter is a dated snapshot of an official page. When a vendor changes a number, it lands here first — old value, new value, source.</p>
+    </header>
+    <ol class="timeline">
+      {byDate.map((d) => (
+        <li>
+          <h2 style="margin-top:0;font-size:1.15rem"><time datetime={d}>{new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time> <span class="pill">Baseline snapshot</span></h2>
+          {changelog.filter((c) => c.date === d).map((c) => (
+            <article class="card" style="margin:12px 0">
+              <h3 style="margin:0 0 6px"><span class="dot" style={`--c:${vendorMeta[c.vendor].color}`}></span>{vendorMeta[c.vendor].name} <span class="pill">{c.kind}</span></h3>
+              <p>{c.summary}</p>
+              <ul style="font-size:.92rem">{c.details.map((x) => <li>{x}</li>)}</ul>
+              <p class="sub">Sources: {c.sources.map((s, idx) => <>{idx > 0 && ' · '}<a href={s.url} target="_blank" rel="noopener">{s.label}</a></>)}</p>
+            </article>
+          ))}
+        </li>
+      ))}
+    </ol>
+    <p class="muted">Next check: weekly. Spot a change first? Tell us and we'll verify it against the official page.</p>
+  </div>
+</Base>

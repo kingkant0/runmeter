@@ -1,0 +1,71 @@
+---
+import { compareAll, sanitize, type WorkloadInput, type WorkflowVendor } from '../lib/tco';
+import { renderResults } from '../lib/render';
+import { presets } from '../data/scenarios';
+
+interface Props {
+  id?: string;
+  vendors?: WorkflowVendor[];
+  input?: Partial<WorkloadInput>;
+  showPresets?: boolean;
+  syncUrl?: boolean;
+  campaign?: string;
+  heading?: string;
+}
+const { id = 'calc', vendors = ['zapier', 'make', 'n8n'], input = {}, showPresets = true, syncUrl = true, campaign = 'calculator', heading } = Astro.props;
+const i = sanitize({ ...presets[0].input, ...input });
+const initial = renderResults(compareAll(i, vendors), { campaign, billing: i.billing });
+const cfg = JSON.stringify({ vendors, input: i, syncUrl, campaign });
+const hasMake = vendors.includes('make');
+---
+<section class="calc" id={id} data-calc={cfg} aria-label="Workload TCO calculator">
+  {heading && <h2 class="calc-h">{heading}</h2>}
+  {showPresets && (
+    <div class="presets" role="group" aria-label="Scenario presets">
+      <span class="presets-label">Load a scenario</span>
+      {presets.map((p) => <button type="button" class="chip" data-preset={JSON.stringify(p.input)} title={p.blurb}>{p.label}</button>)}
+    </div>
+  )}
+  <div class="calc-grid">
+    <form class="calc-form" onsubmit="return false" novalidate>
+      <label class="field"><span>Workflow runs / month</span>
+        <input name="runs" type="number" inputmode="numeric" min="0" step="100" value={i.runs} />
+        <small>Runs that process an item (leads, tickets, events).</small></label>
+      <label class="field"><span>Action steps per run <output name="stepsOut">{i.steps}</output></span>
+        <input name="steps" type="range" min="1" max="30" value={i.steps} />
+        <small>Steps after the trigger: API calls, writes, messages.</small></label>
+      <fieldset class="field seg"><legend>Trigger type</legend>
+        <label><input type="radio" name="trigger" value="instant" checked={i.trigger === 'instant'} /><span>Instant webhook</span></label>
+        <label><input type="radio" name="trigger" value="polling" checked={i.trigger === 'polling'} /><span>Polling</span></label>
+      </fieldset>
+      <label class="field poll" hidden={i.trigger !== 'polling'}><span>Polling interval</span>
+        <select name="pollMinutes">
+          {[1, 2, 5, 15, 30, 60, 240, 1440].map((m) => <option value={m} selected={m === i.pollMinutes}>{m < 60 ? `Every ${m} min` : m === 60 ? 'Hourly' : m === 240 ? 'Every 4 h' : 'Daily'}</option>)}
+        </select></label>
+      <div class="field-row">
+        <label class="field"><span>Active workflows</span><input name="workflows" type="number" min="1" value={i.workflows} /></label>
+        <label class="field"><span>Editors / seats</span><input name="seats" type="number" min="1" value={i.seats} /></label>
+      </div>
+      <fieldset class="field seg"><legend>Billing</legend>
+        <label><input type="radio" name="billing" value="annual" checked={i.billing === 'annual'} /><span>Annual</span></label>
+        <label><input type="radio" name="billing" value="monthly" checked={i.billing === 'monthly'} /><span>Monthly</span></label>
+      </fieldset>
+      {hasMake && (
+        <label class="check"><input type="checkbox" name="makeTeamsForMultipleSeats" checked={i.makeTeamsForMultipleSeats !== false} />
+          <span>Price Make Teams when &gt;1 editor <small>(team roles are Teams-only)</small></span></label>
+      )}
+      <div class="share">
+        <button type="button" class="btn" data-share>Copy shareable link</button>
+        <span class="share-status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+    <div class="calc-out" data-out aria-live="polite">
+      <Fragment set:html={initial} />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { mountCalculators } from '../scripts/calc';
+  mountCalculators();
+</script>

@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import { EUR_TO_USD, EUR_TO_USD_SOURCE, zapier, make, n8n, botpress } from '../data/pricing';
+const title = 'Methodology — how Runmeter converts workloads into Zapier tasks, Make credits and n8n executions';
+const description = 'Exact unit-conversion formulas, plan-selection rules, TCO math and every assumption Runmeter uses. Sources and verification dates included.';
+---
+<Base title={title} description={description} path="/methodology/" crumbs={[{ name: 'Methodology', path: '/methodology/' }]}>
+  <div class="wrap narrow prose">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / Methodology</div>
+      <h1>Methodology</h1>
+      <p class="lede">Runmeter is a deterministic calculator, not a model. Same inputs → same output, and every step is shown under "How the math works".</p>
+    </header>
+
+    <h2>Inputs</h2>
+    <ul>
+      <li><strong>Runs / month</strong> — workflow runs that process one item (a lead, ticket, event).</li>
+      <li><strong>Action steps / run</strong> — billable steps after the trigger (API calls, writes, messages). Exclude pure routing/formatting steps Zapier doesn't bill.</li>
+      <li><strong>Trigger type</strong> — instant webhook or polling (with interval).</li>
+      <li><strong>Active workflows</strong>, <strong>editors/seats</strong>, <strong>billing cycle</strong>.</li>
+    </ul>
+
+    <h2>Unit conversion</h2>
+    <h3>Zapier — tasks</h3>
+    <div class="formula">tasks = runs × action_steps
+trigger / polling checks = 0 tasks</div>
+    <p>{zapier.unitRule}</p>
+    <h3>Make — credits</h3>
+    <div class="formula">instant:  credits = runs × (1 + action_steps)
+polling:  credits = workflows × ⌈43,200 ÷ interval_min⌉ + runs × action_steps</div>
+    <p>{make.unitRule} We assume one item per run; batching several items per check lowers trigger credits.</p>
+    <h3>n8n — executions</h3>
+    <div class="formula">executions = runs          (any number of steps)</div>
+    <p>{n8n.unitRule}</p>
+    <h3>Botpress — conversations</h3>
+    <div class="formula">fixed   = plan_fee + ⌈max(0, conversations − included) ÷ 100⌉ × pack_price
+llm     = conversations × turns × calls × (tok_in × $in + tok_out × $out) ÷ 1e6
+metered = ⌈max(0, llm − 0.10 × conversations) ÷ 10⌉ × $10</div>
+
+    <h2>Plan selection</h2>
+    <ul>
+      <li>For each platform we compute every self-serve plan × tier that satisfies your constraints, and pick the <strong>cheapest that fits</strong> without relying on overage.</li>
+      <li><strong>Zapier:</strong> Free only if ≤100 tasks, single action step, 1 seat, polling ≥15 min (Webhooks by Zapier needs a paid plan). Professional is 1 seat with 2-minute polling; Team (25 seats, 1-minute polling) is forced above that. &gt;25 seats or &gt;2M tasks → Enterprise (custom).</li>
+      <li><strong>Make:</strong> Free only if ≤1,000 credits, ≤2 active scenarios, ≥15-min interval, 1 seat. Core caps at 300k credits. With &gt;1 editor we price Teams by default (team roles are Teams-only) — you can toggle this. &gt;8M credits → Enterprise.</li>
+      <li><strong>n8n:</strong> Starter → Pro 10k → Pro 50k on Cloud. Above 50k executions the only self-serve option is Business, which the pricing page lists as self-hosted only — server costs are not included. &gt;500k → Enterprise.</li>
+      <li><strong>Botpress:</strong> cheapest of Plus or Team for your seats and volume. Free is excluded, matching Botpress's own calculator.</li>
+    </ul>
+
+    <h2>Cost, TCO and risk</h2>
+    <ul>
+      <li><strong>Monthly</strong> = monthly price, or annual price ÷ 12 on annual billing.</li>
+      <li><strong>12-month / 36-month TCO</strong> = monthly × 12 / × 36 at today's verified prices and flat usage. No discounts, taxes, nonprofit or startup programs, or future price changes.</li>
+      <li><strong>Overage / upgrade risk</strong> from plan headroom: &lt;10% High, 10–30% Medium, ≥30% Low. We also price a 20% spike: Zapier pay-per-task at 1.25× (annual) or 2.5× (monthly) base rate; Make extra credits in 1,000-credit bundles at your plan's per-credit price; n8n Starter/Pro capped (spike = upgrade delta), Business $4,800 per 300k.</li>
+    </ul>
+
+    <h2>Assumptions you should know</h2>
+    <ul>
+      <li>30-day month (43,200 minutes) for polling math.</li>
+      <li>n8n EUR → USD at <strong>{EUR_TO_USD}</strong>: {EUR_TO_USD_SOURCE}. Your card's rate will differ slightly.</li>
+      <li>Make prices are the US list prices served by Make's pricing endpoint.</li>
+      <li>Model token rates on the AI estimator are inputs, not quotes. Defaults are an example only.</li>
+      <li>{botpress.freeCaveat}</li>
+      <li>{zapier.agents.caveat}</li>
+    </ul>
+
+    <h2>Verification</h2>
+    <p>Baseline captured 27 Nov 2026 from official pages (Zapier's machine-readable pricing reference and rate card, Make's pricing endpoint and help center, n8n's pricing payload and docs, Botpress's plan cards and on-page calculator config). Snapshots are stored with the source code and diffed weekly; changes are published in the <a href="/changelog/">changelog</a>.</p>
+  </div>
+</Base>

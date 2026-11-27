@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import Calculator from '../../components/Calculator.astro';
+import { useCases, type UseCase } from '../../data/scenarios';
+import { compareAll } from '../../lib/tco';
+import { money2, num } from '../../lib/render';
+import { vendorMeta } from '../../data/pricing';
+export function getStaticPaths() { return useCases.map((u) => ({ params: { slug: u.slug }, props: { uc: u } })); }
+const { uc } = Astro.props as { uc: UseCase };
+const res = compareAll(uc.input);
+const best = res.find((r) => r.monthlyUSD != null)!;
+const ld = [{ '@context': 'https://schema.org', '@type': 'Article', headline: uc.h1, description: uc.description, dateModified: '2026-11-27', datePublished: '2026-11-27', author: { '@type': 'Organization', name: 'Runmeter' } }];
+const scale = [0.5, 1, 2, 5, 10].map((m) => ({ m, runs: Math.round(uc.input.runs * m), res: compareAll({ ...uc.input, runs: Math.round(uc.input.runs * m) }) }));
+---
+<Base title={uc.title} description={uc.description} path={`/use-cases/${uc.slug}/`} jsonLd={ld} ogType="article" crumbs={[{ name: 'Use cases', path: `/use-cases/${uc.slug}/` }, { name: uc.h1, path: `/use-cases/${uc.slug}/` }]}>
+  <div class="wrap">
+    <header class="page-head">
+      <div class="crumbs"><a href="/">Runmeter</a> / Use cases / {uc.slug}</div>
+      <h1>{uc.h1}</h1>
+      <p class="lede">{uc.description}</p>
+      <p class="verdict" style="max-width:70ch">At the modelled volume, <strong>{vendorMeta[best.vendor].name}</strong> is cheapest: <strong class="num">{money2(best.monthlyUSD)}/mo</strong> on {best.plan}.</p>
+    </header>
+
+    <section class="block">
+      <h2>Reference architecture</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Step</th><th>Zapier</th><th>Make</th><th>n8n</th></tr></thead>
+        <tbody>{uc.architecture.map((a, idx) => <tr><td class="num">{idx}</td><td><strong>{a.step}</strong><div class="sub">{a.detail}</div></td><td class="num">{a.counts.zapier}</td><td class="num">{a.counts.make}</td><td class="num">{a.counts.n8n}</td></tr>)}</tbody>
+      </table></div>
+      <ul class="prose" style="margin-top:12px">{uc.assumptions.map((a) => <li>{a}</li>)}</ul>
+    </section>
+
+    <Calculator id={`uc-${uc.slug}`} input={uc.input} showPresets={false} campaign={`use-case-${uc.slug}`} heading="Live cost — adjust to your volume" />
+
+    <section class="block">
+      <h2>How the bill scales</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th class="num">Volume</th><th class="num">Runs / mo</th>{['zapier', 'make', 'n8n'].map((v) => <th class="num">{vendorMeta[v as 'zapier'].name}</th>)}</tr></thead>
+        <tbody>{scale.map((s) => {
+          const by = Object.fromEntries(s.res.map((r) => [r.vendor, r]));
+          const ch = s.res.find((r) => r.monthlyUSD != null)?.vendor;
+          return <tr><td class="num">{s.m}×</td><td class="num">{num(s.runs)}</td>{(['zapier', 'make', 'n8n'] as const).map((v) => <td class={`num ${ch === v ? 'cheap' : ''}`}>{money2(by[v].monthlyUSD)}<div class="sub">{by[v].plan}</div></td>)}</tr>;
+        })}</tbody>
+      </table></div>
+    </section>
+    <p class="sub">Using an LLM inside this workflow? Model tokens are billed on top on every platform — estimate them on the <a href="/ai-agents/">AI-agent estimator</a>.</p>
+  </div>
+</Base>

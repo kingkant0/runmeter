@@ -1,0 +1,41 @@
+---
+import { compareAgents, sanitizeAgent, DEFAULT_AGENT, type AgentInput } from '../lib/ai';
+import { renderAgentResults } from '../lib/render';
+interface Props { input?: Partial<AgentInput>; only?: Array<'botpress' | 'zapier-agents' | 'n8n'>; syncUrl?: boolean }
+const { input = {}, only, syncUrl = true } = Astro.props;
+const a = sanitizeAgent({ ...DEFAULT_AGENT, ...input });
+const res = compareAgents(a).filter((r) => !only || only.includes(r.vendor));
+const cfg = JSON.stringify({ only: only ?? null, syncUrl });
+const f = [
+  ['conversations', 'Conversations / month', 'Distinct end-user conversations.'],
+  ['messagesPerConversation', 'Agent turns / conversation', 'End-user messages the agent answers.'],
+  ['llmCallsPerMessage', 'LLM calls / turn', 'Router + answer + tool reasoning calls.'],
+  ['activitiesPerMessage', 'Zapier activities / turn', 'Knowledge lookups + actions + searches.'],
+  ['inputTokensPerCall', 'Input tokens / call', 'Prompt + retrieved context.'],
+  ['outputTokensPerCall', 'Output tokens / call', ''],
+  ['inPricePerM', 'Model $ / 1M input tokens', 'Enter your model\'s published rate.'],
+  ['outPricePerM', 'Model $ / 1M output tokens', 'Example default; not a quote.'],
+  ['seats', 'Builders / seats', ''],
+] as const;
+---
+<section class="calc agent-calc" data-agent-calc={cfg} aria-label="AI agent cost estimator">
+  <div class="calc-grid">
+    <form class="calc-form" onsubmit="return false" novalidate>
+      <div class="field-grid">
+        {f.map(([k, label, help]) => (
+          <label class="field"><span>{label}</span><input name={k} type="number" min="0" step={k.includes('Price') ? '0.01' : '1'} value={a[k as keyof AgentInput] as number} />{help && <small>{help}</small>}</label>
+        ))}
+      </div>
+      <fieldset class="field seg"><legend>Billing</legend>
+        <label><input type="radio" name="billing" value="annual" checked={a.billing === 'annual'} /><span>Annual</span></label>
+        <label><input type="radio" name="billing" value="monthly" checked={a.billing === 'monthly'} /><span>Monthly</span></label>
+      </fieldset>
+      <div class="share"><button type="button" class="btn" data-share>Copy shareable link</button><span class="share-status" role="status" aria-live="polite"></span></div>
+    </form>
+    <div class="calc-out" data-out aria-live="polite"><Fragment set:html={renderAgentResults(res)} /></div>
+  </div>
+</section>
+<script>
+  import { mountAgentCalcs } from '../scripts/agents';
+  mountAgentCalcs();
+</script>
