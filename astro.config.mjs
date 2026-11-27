@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-const site = process.env.SITE_URL || 'https://runmeter.example.com';
+const site = process.env.SITE_URL || 'https://runmeter.akaakant.workers.dev';
 
 export default defineConfig({
   site,

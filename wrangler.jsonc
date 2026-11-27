@@ -1,0 +1,12 @@
+// Cloudflare Workers Static Assets config (used by `npx wrangler deploy`).
+// Live: https://runmeter.akaakant.workers.dev — build first with:
+//   SITE_URL=https://runmeter.akaakant.workers.dev npm run build
+{
+  "name": "runmeter",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
